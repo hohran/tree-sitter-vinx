@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-vinx",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "language for image/video processing specification",
   "repository": "https://github.com/tree-sitter/tree-sitter-vinx",
   "license": "MIT",

@@ -10,7 +10,7 @@ $color = blue;
 // load "functions";
 
 // Define custom function
-move $position [$direction] by $step = move $position $direction by $step;
+move $position [$direction] by $step := move $position $direction by $step;
 
 // Define what should actually happen
 // You can name this action (but its optionally)
@@ -35,16 +35,17 @@ every 10 frames {
 
 /* block comment, wow */
 
-// at triggers the action only once
+// `at` triggers the action only once
 at 30 frames {
     deactivate "draw-first";
     activate "draw-second";
 }
 
-$x minus $y = {
-    foo;
-    bar;
-    baz = {
-        hello world;
+// definition (either operation or structure)
+$color $rect := {
+    print "Instantiated";
+    $color_copy = $color;
+    draw $self := {
+        draw $color_copy $self;
     }
 }

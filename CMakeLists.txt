@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
 project(tree-sitter-vinx
-        VERSION "0.1.0"
+        VERSION "1.0.0"
         DESCRIPTION "language for image/video processing specification"
         HOMEPAGE_URL "https://github.com/tree-sitter/tree-sitter-vinx"
         LANGUAGES C)

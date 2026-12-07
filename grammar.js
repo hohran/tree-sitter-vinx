@@ -16,49 +16,129 @@ module.exports = grammar({
   ],
 
   conflicts: $ => [
-    [$.var_definition,$.signature],
-    [$.iterator,$.value],
-    [$.signature,$.value],
     [$.signature,$.sequence],
+    [$.signature,$.value],
+    [$.iterator,$.value],
   ],
 
   word: $ => $.keyword,
 
   rules: {
+    // the source file consists of either
+    //  * acion definitions ($.action)
+    //  * operation/structure definitions (both covered by $.definition)
+    //  * direct statements
     source_file: $ => repeat($._stmt),
     _stmt: $ => prec(1, choice(
-      $.comment,  // hack for getting com
       $.action,
-      $.var_definition,
       $.definition,
-      $.file_load,
-      // $.component_definition,
+      $.event,
     )),
-    _op_stmt: $ => prec(2,choice(
-      $.var_definition,
-      $._ended_sequence
+
+    ///////////////////////////////////////
+    //               TYPES               //
+    ///////////////////////////////////////
+
+    type: $ => choice(
+      $.type_nest,
+      $.type_val,
+    ),
+    type_nest: $ => seq(
+      '[',
+      field("type", $.type),
+      ']',
+    ),
+    type_val: $ => /[A-Z][a-z_A-Z]*/,
+
+    ///////////////////////////////////////
+    //              ACTIONS              //
+    ///////////////////////////////////////
+
+    action: $ => seq(
+      optional(field("label", $.string)),
+      field("trigger", $.trigger),
+      field("events", $.events),
+    ),
+    _label: $ => $.string,
+    trigger: $ => seq(
+      optional(field("deactivated", '!')),
+      field("onetime", $.repeat_quantifier),
+      optional(field("step", $.value)),
+      field("unit", $.time_unit),
+    ),
+    repeat_quantifier: $ => choice(
+      field('repeated','every'),
+      field('onetime','at'),
+    ),
+    time_unit: $ => choice(
+      field('frame', choice(
+        'frame', 'frames'
+      )),
+      field('second', choice(
+        's', 'second', 'seconds'
+      )),
+      field('millisecond', choice(
+        'ms', 'millisecond', 'milliseconds'
+      )),
+    ),
+
+    //////////////////////////////////////
+    //              EVENTS              //
+    //////////////////////////////////////
+
+    // event is a single effect that can occur ended by a semicolon.
+    event: $ => seq(
+      choice(
+        $.expr,
+        $.assignment,
+        $.var_definition,
+      ),
+      ';'),
+    events: $ => choice(
+      $.event,
+      seq(
+        '{',
+        repeat($.event),
+        '}',
       ),
     ),
-    file_load: $ => seq(
-      'load',
-      field("filename", $.string),
-      ';'
+
+    var_definition: $ => prec(3, choice(
+      $._var_type_def,
+      $._var_val_def,
+      $._var_type_val_def,
+    )),
+    _var_type_def: $ => seq(
+      field("name", $.variable),
+      ':',
+      field("type", $.type),
     ),
-    action: $ => seq(
-      optional($._label),
-      $.trigger,
-      $.events,
+    _var_val_def: $ => prec(4, seq(
+      field("name", $.variable),
+      ':=',
+      field("val", $.expr),
+    )),
+    _var_type_val_def: $ => seq(
+      field("name", $.variable),
+      ':',
+      field("type", $.type),
+      '=',
+      field("val", $.expr),
     ),
-    var_definition: $ => seq(
+    assignment: $ => seq(
       field("lhs", $.variable),
       '=',
-      field("rhs", $.sequence),
-      ';',
+      field("rhs", $.expr),
     ),
+
+    ///////////////////////////////////////
+    //            DEFINITIONS            //
+    ///////////////////////////////////////
+
     definition: $ => seq(
-      $.signature,
-      '=',
-      $.definition_body
+      field("signature", $.signature),
+      ':=',
+      field("body", $.definition_body),
     ),
     signature: $ => repeat1(
       choice(
@@ -76,30 +156,8 @@ module.exports = grammar({
       )
     ),
     _definition_stmt: $ => choice(
-      $._ended_sequence,
       $.definition,
-      $.var_definition,
-    ),
-
-    // declaration: $ => choice(
-    //     prec(1,field("operation", seq(
-    //       $.operation_signature,
-    //       '=',
-    //       $.operation_declaration
-    //     ))),
-    //     prec(0,field("component", seq(
-    //       $.sequence,
-    //       '=',
-    //       $.component_declaration
-    //     )),
-    //   ),
-    // ),
-    operation_signature: $ => repeat1(
-      choice(
-        $.keyword,
-        $.variable,
-        $.iterator,
-      )
+      $.event,
     ),
     iterator: $ => seq(
       '[',
@@ -107,91 +165,33 @@ module.exports = grammar({
       optional(field("main", '*')),
       ']',
     ),
-    component_declaration: $ => seq(
-      '{',
-      repeat1($._stmt), // nested components are forbidden
-      '}',
-    ),
-    operation_declaration: $ => choice(
-      $._ended_sequence,
-      seq(
-        '{',
-        repeat(
-          $._op_stmt,
-        ),
-        '}',
-      ),
-    ),
-    _label: $ => $.string,
-    trigger: $ => seq(
-      optional(field("deactivated", '!')),
-      $.repeat_quantifier,
-      optional(field("step", $.number)),
-      $.time_unit,
-    ),
-    events: $ => choice(
-      $._ended_sequence,
-      seq(
-        '{',
-        repeat($._ended_sequence),
-        '}',
-      ),
-    ),
+
+    ///////////////////////////////////////
+    //            EXPRESSIONS            //
+    ///////////////////////////////////////
+
+    expr: $ => prec(1, choice(
+      $.value,
+      $.sequence,
+    )),
+
+    // sequence of keywords and values
+    // such as: `draw [$rect1, $rect2] with the color #181818`
     sequence: $ => repeat1(
       choice(
         $.keyword,
         $.value,
       )
     ),
-    _ended_sequence: $ => seq(
-      $.sequence,
-      ';'
-    ),
+
+    // keyword is just a lowercase word
     keyword: $ => /[a-z]+/,
-    variable: $ => /\$[a-z_][a-z_0-9]*/,
-    repeat_quantifier: $ => choice(
-      field('repeated','every'),
-      field('onetime','at'),
-    ),
-    number: $ => /\d+/,
-    time_unit: $ => choice(
-      field('frame', choice(
-        'frame', 'frames'
-      )),
-      field('second', choice(
-        's', 'second', 'seconds'
-      )),
-      field('millisecond', choice(
-        'ms', 'millisecond', 'milliseconds'
-      )),
-    ),
-    position: $ => seq(
-      '(',
-      field("x", $.number),
-      ',',
-      field("y", $.number),
-      ')',
-    ),
-    vector: $ => seq(
-      '[',
-      commaSep($.value),
-      ']',
-    ),
-    direction: $ => choice(
-      'up',
-      'down',
-      'left',
-      'right',
-    ),
-    effect: $ => choice(
-      'randomized',
-      'blurred',
-      'inversed',
-    ),
-    color: $ => choice(
-      $.color_name,
-      $.color_value,
-    ),
+
+    //////////////////////////////////////
+    //              VALUES              //
+    //////////////////////////////////////
+
+    // general value: either variable, literal, or a parenthesized expression
     value: $ => choice(
       $.variable,
       $.number,
@@ -201,7 +201,52 @@ module.exports = grammar({
       $.effect,
       $.direction,
       $.string,
+      $.paren,
     ),
+
+    // parenthesized expression
+    paren: $ => seq(
+      '(',
+      field("value", $.expr),
+      ')',
+    ),
+
+    // vector of values
+    // syntactically, it can be heterogenous, but the semantics demands the elements to have a same type
+    vector: $ => seq(
+      '[',
+      commaSep($.expr),
+      ']',
+    ),
+
+    // a variable is alphanumeric identifier (possibly with underscores) prefixed with the `$` symbol
+    // such as: $hello, $this_variable_has_a_long_name, $1
+    variable: $ => /\$[a-z_0-9]+/,
+
+    // a whole number (can be negative)
+    number: $ => /[-]?\d+/,
+
+    // position (tuple containing two numbers)
+    // the check that it truly contains numbers is made in semantic analysis
+    position: $ => seq(
+      '(',
+      field("x", $.expr),
+      ',',
+      field("y", $.expr),
+      ')',
+    ),
+
+    // effect to draw with
+    // this feels really outdated, so it is expactable that they are changed
+    // also only `inversed` works properly and `randomized` is hella slow
+    effect: $ => choice(
+      'randomized',
+      'blurred',
+      'inversed',
+    ),
+
+    // string values behave similarly to other languages
+    // they can contain escape sequences, but they are not currently processed properly
     string: $ => seq(
       '"',
       field("value", repeat(choice(
@@ -209,6 +254,21 @@ module.exports = grammar({
         /\\./
       ))),
       '"'
+    ),
+
+    // directions can be specified only by their name
+    direction: $ => choice(
+      'up',
+      'down',
+      'left',
+      'right',
+    ),
+
+    // color can be defined by either name (red, green) or hex value
+    // currently, we expect all colors to have full opacity
+    color: $ => choice(
+      $.color_name,
+      $.color_value,
     ),
     color_value: $ => /#[\da-fA-F]{6}/,
     color_name: $ => choice(
@@ -223,9 +283,11 @@ module.exports = grammar({
       'orange',
       'white',
       'pink',
-      // TODO: add more
     ),
 
+    // comments are the same as in C or JS
+    //  * line comments
+    /*  * block comments  */
     comment: $ => token(
       choice(
         seq("//", /.*/), 
@@ -234,10 +296,17 @@ module.exports = grammar({
     ),
   }
 });
-function commaSep1(rule) {
-  return seq(rule, repeat(seq(',', rule)))
-}
 
+/**
+ * Rules separated with comma. 
+ * This is used for values in a vector, such as \[$x,$y\].
+ * This function allows a trailing comma (only if there is some rule present).
+ */
 function commaSep(rule) {
   return optional(commaSep1(rule))
+}
+
+// Helper function, in which the rule needs to be present.
+function commaSep1(rule) {
+  return seq(rule, repeat(seq(',', rule)), optional(','))
 }

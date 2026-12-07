@@ -2,24 +2,63 @@
   {
     "type": "action",
     "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "events",
-          "named": true
-        },
-        {
-          "type": "string",
-          "named": true
-        },
-        {
-          "type": "trigger",
-          "named": true
-        }
-      ]
+    "fields": {
+      "events": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "events",
+            "named": true
+          }
+        ]
+      },
+      "label": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
+      "trigger": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "trigger",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "assignment",
+    "named": true,
+    "fields": {
+      "lhs": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "variable",
+            "named": true
+          }
+        ]
+      },
+      "rhs": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "expr",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -49,20 +88,27 @@
   {
     "type": "definition",
     "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "definition_body",
-          "named": true
-        },
-        {
-          "type": "signature",
-          "named": true
-        }
-      ]
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "definition_body",
+            "named": true
+          }
+        ]
+      },
+      "signature": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "signature",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -78,11 +124,7 @@
           "named": true
         },
         {
-          "type": "sequence",
-          "named": true
-        },
-        {
-          "type": "var_definition",
+          "type": "event",
           "named": true
         }
       ]
@@ -99,6 +141,29 @@
     "fields": {}
   },
   {
+    "type": "event",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "assignment",
+          "named": true
+        },
+        {
+          "type": "expr",
+          "named": true
+        },
+        {
+          "type": "var_definition",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "events",
     "named": true,
     "fields": {},
@@ -107,26 +172,29 @@
       "required": false,
       "types": [
         {
-          "type": "sequence",
+          "type": "event",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "file_load",
+    "type": "expr",
     "named": true,
-    "fields": {
-      "filename": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "string",
-            "named": true
-          }
-        ]
-      }
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "sequence",
+          "named": true
+        },
+        {
+          "type": "value",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -156,6 +224,22 @@
     }
   },
   {
+    "type": "paren",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "position",
     "named": true,
     "fields": {
@@ -164,7 +248,7 @@
         "required": true,
         "types": [
           {
-            "type": "number",
+            "type": "expr",
             "named": true
           }
         ]
@@ -174,7 +258,7 @@
         "required": true,
         "types": [
           {
-            "type": "number",
+            "type": "expr",
             "named": true
           }
         ]
@@ -263,19 +347,11 @@
           "named": true
         },
         {
-          "type": "comment",
-          "named": true
-        },
-        {
           "type": "definition",
           "named": true
         },
         {
-          "type": "file_load",
-          "named": true
-        },
-        {
-          "type": "var_definition",
+          "type": "event",
           "named": true
         }
       ]
@@ -356,30 +432,71 @@
           }
         ]
       },
+      "onetime": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "repeat_quantifier",
+            "named": true
+          }
+        ]
+      },
       "step": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "number",
+            "type": "value",
+            "named": true
+          }
+        ]
+      },
+      "unit": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "time_unit",
             "named": true
           }
         ]
       }
-    },
+    }
+  },
+  {
+    "type": "type",
+    "named": true,
+    "fields": {},
     "children": {
-      "multiple": true,
+      "multiple": false,
       "required": true,
       "types": [
         {
-          "type": "repeat_quantifier",
+          "type": "type_nest",
           "named": true
         },
         {
-          "type": "time_unit",
+          "type": "type_val",
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "type_nest",
+    "named": true,
+    "fields": {
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -407,6 +524,10 @@
           "named": true
         },
         {
+          "type": "paren",
+          "named": true
+        },
+        {
           "type": "position",
           "named": true
         },
@@ -429,7 +550,7 @@
     "type": "var_definition",
     "named": true,
     "fields": {
-      "lhs": {
+      "name": {
         "multiple": false,
         "required": true,
         "types": [
@@ -439,12 +560,22 @@
           }
         ]
       },
-      "rhs": {
+      "type": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
-            "type": "sequence",
+            "type": "type",
+            "named": true
+          }
+        ]
+      },
+      "val": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "expr",
             "named": true
           }
         ]
@@ -460,7 +591,7 @@
       "required": false,
       "types": [
         {
-          "type": "value",
+          "type": "expr",
           "named": true
         }
       ]
@@ -488,6 +619,14 @@
   },
   {
     "type": ",",
+    "named": false
+  },
+  {
+    "type": ":",
+    "named": false
+  },
+  {
+    "type": ":=",
     "named": false
   },
   {
@@ -572,10 +711,6 @@
     "named": false
   },
   {
-    "type": "load",
-    "named": false
-  },
-  {
     "type": "millisecond",
     "named": false
   },
@@ -626,6 +761,10 @@
   {
     "type": "seconds",
     "named": false
+  },
+  {
+    "type": "type_val",
+    "named": true
   },
   {
     "type": "up",

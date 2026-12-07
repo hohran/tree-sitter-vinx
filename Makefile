@@ -4,7 +4,7 @@ endif
 
 LANGUAGE_NAME := tree-sitter-vinx
 HOMEPAGE_URL := https://github.com/tree-sitter/tree-sitter-vinx
-VERSION := 0.1.0
+VERSION := 1.0.0
 
 # repository
 SRC_DIR := src
